@@ -14,6 +14,7 @@ public enum ErrorCode {
     METHOD_NOT_ALLOWED(405, "Method not allowed", HttpStatus.METHOD_NOT_ALLOWED),
     TOO_MANY_REQUESTS(429, "Too many requests", HttpStatus.TOO_MANY_REQUESTS),
     UNCATEGORIZED(9999, "Uncategorized error", HttpStatus.INTERNAL_SERVER_ERROR),
+    FILE_STORAGE_UNAVAILABLE(5030, "File storage is unavailable", HttpStatus.SERVICE_UNAVAILABLE),
 
     // Validation
     VALIDATION_FAILED(1200, "Validation failed", HttpStatus.BAD_REQUEST),

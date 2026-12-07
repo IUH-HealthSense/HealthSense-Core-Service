@@ -11,6 +11,13 @@ public interface ConsultationMessageService {
 
     ConsultationMessageResponse sendMessage(Long senderId, Long sessionId, SendConsultationMessageRequest request);
 
+    ConsultationMessageResponse sendAttachment(Long senderId, Long sessionId, String name, byte[] file,
+            String content, String clientMessageId);
+
+    AttachmentDownload downloadAttachment(Long userId, Long sessionId, String messageId);
+
+    record AttachmentDownload(byte[] bytes, String name, String contentType) {}
+
     PageResponse<ConsultationMessageResponse> getMessages(Long userId, Long sessionId, Pageable pageable);
 
     PageResponse<ConsultationMessageResponse> getMessagesBefore(

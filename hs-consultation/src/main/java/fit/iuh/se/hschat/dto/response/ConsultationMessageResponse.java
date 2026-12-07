@@ -6,6 +6,7 @@ import lombok.*;
 import lombok.experimental.FieldDefaults;
 
 import java.time.Instant;
+import com.fasterxml.jackson.annotation.JsonFormat;
 
 @NoArgsConstructor
 @AllArgsConstructor
@@ -16,7 +17,9 @@ import java.time.Instant;
 public class ConsultationMessageResponse {
 
     String id;
+    @JsonFormat(shape = JsonFormat.Shape.STRING)
     Long sessionId;
+    @JsonFormat(shape = JsonFormat.Shape.STRING)
     Long senderId;
     ConsultationParticipantRole senderRole;
     ConsultationMessageType type;

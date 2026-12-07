@@ -12,6 +12,8 @@ import java.util.Optional;
 @Repository
 public interface ConsultationMessageRepository extends MongoRepository<ConsultationMessage, String> {
 
+    boolean existsByAttachmentUrl(String attachmentUrl);
+
     List<ConsultationMessage> findBySessionIdOrderByCreatedAtDesc(Long sessionId, Pageable pageable);
 
     List<ConsultationMessage> findBySessionIdAndActiveTrueOrderByCreatedAtDesc(Long sessionId, Pageable pageable);

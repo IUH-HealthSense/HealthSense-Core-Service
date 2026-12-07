@@ -22,6 +22,13 @@ import org.springframework.data.domain.Sort;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ContentDisposition;
+import java.nio.charset.StandardCharsets;
+import java.io.IOException;
 
 @Validated
 @RestController
@@ -36,6 +43,35 @@ public class ConsultationMessageController {
     @NonFinal
     @Value("${app.websocket.topic-prefix}")
     String topicPrefix;
+
+    @PostMapping(value = "/attachments", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ApiResponse<ConsultationMessageResponse> sendAttachment(
+            @AuthenticationPrincipal UserAuthentication currentUser,
+            @PathVariable Long sessionId,
+            @RequestParam("file") MultipartFile file,
+            @RequestParam(value = "content", required = false) String content,
+            @RequestParam("clientMessageId") String clientMessageId) throws IOException {
+        if (file.isEmpty() || file.getSize() > fit.iuh.se.hschat.service.message.ChatAttachmentStorage.MAX_BYTES)
+            throw fit.iuh.se.hsshared.advice.entity.AppException.of(
+                    fit.iuh.se.hsshared.advice.entity.enums.ErrorCode.INVALID_PARAMETER, "detail.chat-file-size");
+        ConsultationMessageResponse response = consultationMessageService.sendAttachment(currentUser.getUserId(),
+                sessionId, file.getOriginalFilename(), file.getBytes(), content, clientMessageId);
+        webSocketRealtimePublisher.publish(topicPrefix + "/consultation-sessions/" + sessionId, new ApiResponse<>(response));
+        return new ApiResponse<>(response);
+    }
+
+    @GetMapping("/{messageId}/attachment")
+    public ResponseEntity<byte[]> downloadAttachment(@AuthenticationPrincipal UserAuthentication currentUser,
+            @PathVariable Long sessionId, @PathVariable String messageId) {
+        var file = consultationMessageService.downloadAttachment(currentUser.getUserId(), sessionId, messageId);
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CACHE_CONTROL, "no-store, private")
+                .header("X-Content-Type-Options", "nosniff")
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
+                        .filename(file.name(), StandardCharsets.UTF_8).build().toString())
+                .contentType(MediaType.parseMediaType(file.contentType()))
+                .contentLength(file.bytes().length).body(file.bytes());
+    }
 
     @PostMapping
     public ApiResponse<ConsultationMessageResponse> sendMessage(

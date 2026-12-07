@@ -15,6 +15,8 @@ import fit.iuh.se.hschat.repository.ConsultationParticipantRepository;
 import fit.iuh.se.hschat.repository.ConsultationSessionRepository;
 import fit.iuh.se.hschat.service.message.ConsultationMessageService;
 import fit.iuh.se.hschat.service.message.SupportHoursPolicy;
+import fit.iuh.se.hschat.service.message.ChatAttachmentStorage;
+import fit.iuh.se.hschat.service.message.ChatAttachmentPolicy;
 import fit.iuh.se.hsoperations.dto.command.NotificationIntent;
 import fit.iuh.se.hsoperations.dto.command.OperationalEventCommand;
 import fit.iuh.se.hsoperations.entity.enums.BusinessActorType;
@@ -53,6 +55,7 @@ public class ConsultationMessageServiceImpl implements ConsultationMessageServic
     SupportHoursPolicy supportHoursPolicy;
     UserAccountRepository userAccountRepository;
     OperationalEventPublisher OperationalEventPublisher;
+    ChatAttachmentStorage attachmentStorage;
 
     @Override
     @Transactional
@@ -71,6 +74,52 @@ public class ConsultationMessageServiceImpl implements ConsultationMessageServic
         }
 
         return createMessage(session, participant, request);
+    }
+
+    @Override
+    @Transactional
+    public ConsultationMessageResponse sendAttachment(Long senderId, Long sessionId, String name, byte[] file,
+            String content, String clientMessageId) {
+        ConsultationSession session = getSessionForSending(sessionId);
+        ConsultationParticipant participant = getActiveParticipant(sessionId, senderId);
+        requireActiveAccount(senderId);
+        validateSupportHours(session, participant);
+        if ((content != null && content.length() > 4000) || clientMessageId == null
+                || clientMessageId.isBlank() || clientMessageId.length() > 100)
+            throw new AppException(ErrorCode.INVALID_PARAMETER);
+        String safeName = ChatAttachmentPolicy.safeName(name);
+        String contentType = ChatAttachmentPolicy.contentType(safeName, file);
+        var existing = messageRepository.findBySessionIdAndSenderIdAndClientMessageId(sessionId, senderId, clientMessageId);
+        if (existing.isPresent()) return mapper.toMessageResponse(existing.get());
+
+        String messageId = new org.bson.types.ObjectId().toHexString();
+        String key = attachmentStorage.upload(sessionId, messageId, safeName, file);
+        SendConsultationMessageRequest request = new SendConsultationMessageRequest();
+        request.setType(contentType.startsWith("image/") ? ConsultationMessageType.IMAGE : ConsultationMessageType.FILE);
+        request.setContent(content);
+        request.setClientMessageId(clientMessageId);
+        request.setAttachmentUrl(key);
+        request.setAttachmentName(safeName);
+        request.setAttachmentSize((long) file.length);
+        request.setAttachmentContentType(contentType);
+        return createMessage(session, participant, request, messageId);
+    }
+
+    @Override
+    public AttachmentDownload downloadAttachment(Long userId, Long sessionId, String messageId) {
+        requireActiveAccount(userId);
+        ensureCanAccessSession(sessionId, userId);
+        ConsultationMessage message = messageRepository.findById(messageId)
+                .filter(item -> sessionId.equals(item.getSessionId()) && Boolean.TRUE.equals(item.getActive()))
+                .orElseThrow(() -> new AppException(ErrorCode.CONSULTATION_MESSAGE_NOT_FOUND));
+        String key = message.getAttachmentUrl();
+        String sessionPrefix = "sessions/" + sessionId + "/";
+        boolean validKey = key != null && key.startsWith(sessionPrefix) && key.endsWith(".enc")
+                && (!key.substring(sessionPrefix.length()).contains("/")
+                    || key.startsWith(sessionPrefix + "messages/" + messageId + "/"));
+        if (!validKey)
+            throw new AppException(ErrorCode.CONSULTATION_MESSAGE_NOT_FOUND);
+        return new AttachmentDownload(attachmentStorage.download(key), message.getAttachmentName(), message.getAttachmentContentType());
     }
 
     @Override
@@ -141,8 +190,14 @@ public class ConsultationMessageServiceImpl implements ConsultationMessageServic
             ConsultationParticipant participant,
             SendConsultationMessageRequest request
     ) {
+        return createMessage(session, participant, request, null);
+    }
+
+    private ConsultationMessageResponse createMessage(ConsultationSession session, ConsultationParticipant participant,
+            SendConsultationMessageRequest request, String messageId) {
         Instant now = Instant.now();
         ConsultationMessage message = ConsultationMessage.builder()
+                .id(messageId)
                 .sessionId(session.getId())
                 .senderId(participant.getUserId())
                 .senderRole(participant.getRole())
@@ -159,6 +214,7 @@ public class ConsultationMessageServiceImpl implements ConsultationMessageServic
                 .build();
 
         message = messageRepository.save(message);
+        if (messageId != null) attachmentStorage.markAttached(message.getId());
 
         session.setLastMessageId(message.getId());
         session.setLastMessagePreview(buildPreview(message));
@@ -217,6 +273,11 @@ public class ConsultationMessageServiceImpl implements ConsultationMessageServic
     }
 
     private void validateMessagePayload(SendConsultationMessageRequest request) {
+        // Attachments must go through the authenticated encryption/upload endpoint.
+        if (request.getType() != ConsultationMessageType.TEXT || !isBlank(request.getAttachmentUrl())
+                || request.getAttachmentName() != null || request.getAttachmentSize() != null
+                || request.getAttachmentContentType() != null)
+            throw AppException.of(ErrorCode.INVALID_PARAMETER, "detail.chat-file-upload-required");
         if (request.getType() == ConsultationMessageType.TEXT && isBlank(request.getContent())) {
             throw AppException.of(ErrorCode.INVALID_PARAMETER, "detail.message-text-required");
         }
