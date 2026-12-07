@@ -159,6 +159,9 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
         if (destination.equals(queuePrefix + "/notifications/" + user.getUserId()))
             return;
 
+        if (destination.equals(queuePrefix + "/consultation-calls/" + user.getUserId()))
+            return;
+
         if (destination.equals(topicPrefix + "/notifications/roles/" + user.getRole().name()))
             return;
 

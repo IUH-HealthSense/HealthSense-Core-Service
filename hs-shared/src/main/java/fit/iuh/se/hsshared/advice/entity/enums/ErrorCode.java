@@ -15,6 +15,11 @@ public enum ErrorCode {
     TOO_MANY_REQUESTS(429, "Too many requests", HttpStatus.TOO_MANY_REQUESTS),
     UNCATEGORIZED(9999, "Uncategorized error", HttpStatus.INTERNAL_SERVER_ERROR),
     FILE_STORAGE_UNAVAILABLE(5030, "File storage is unavailable", HttpStatus.SERVICE_UNAVAILABLE),
+    CALL_NOT_FOUND(5100, "Voice call not found", HttpStatus.NOT_FOUND),
+    CALL_BUSY(5101, "A participant is already in a call", HttpStatus.CONFLICT),
+    CALL_INVALID_STATE(5102, "Voice call state does not allow this action", HttpStatus.CONFLICT),
+    CALL_DEVICE_BUSY(5103, "Voice call is open on another tab or device", HttpStatus.CONFLICT),
+    CALL_SERVICE_UNAVAILABLE(5104, "Voice calling is unavailable", HttpStatus.SERVICE_UNAVAILABLE),
 
     // Validation
     VALIDATION_FAILED(1200, "Validation failed", HttpStatus.BAD_REQUEST),

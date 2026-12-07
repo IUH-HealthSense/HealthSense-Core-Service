@@ -78,6 +78,17 @@ class WebSocketConfigSubscribeAuthorizationTest {
     }
 
     @Test
+    void voiceCallEventsAreOnlyReadableByTheirRecipientAndRejectWildcards() {
+        assertThatCode(() -> interceptor.preSend(subscribeAs(42L, UserRole.MEMBER,
+                "/queue/consultation-calls/42"), null)).doesNotThrowAnyException();
+        for (String destination : List.of("/queue/consultation-calls/99", "/queue/consultation-calls/*",
+                "/queue/consultation-calls/**", "/queue/consultation-calls/42/other")) {
+            assertThatThrownBy(() -> interceptor.preSend(subscribeAs(42L, UserRole.MEMBER, destination), null))
+                    .isInstanceOf(AccessDeniedException.class);
+        }
+    }
+
+    @Test
     void rejectsSubscribingToAnotherUsersNotificationQueue() {
         Message<byte[]> message = subscribeAs(42L, UserRole.MEMBER, "/queue/notifications/99");
         assertThatThrownBy(() -> interceptor.preSend(message, null))

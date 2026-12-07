@@ -49,6 +49,13 @@ public class ConsultationMessage {
     @Field("content")
     String content;
 
+    @Field("call_id")
+    String callId;
+    @Field("call_status")
+    String callStatus;
+    @Field("call_duration_seconds")
+    Long callDurationSeconds;
+
     @Field("attachment_url")
     String attachmentUrl;
 

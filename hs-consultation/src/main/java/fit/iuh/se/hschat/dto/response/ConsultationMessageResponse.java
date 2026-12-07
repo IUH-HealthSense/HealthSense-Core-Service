@@ -24,6 +24,9 @@ public class ConsultationMessageResponse {
     ConsultationParticipantRole senderRole;
     ConsultationMessageType type;
     String content;
+    String callId;
+    String callStatus;
+    Long callDurationSeconds;
     String attachmentUrl;
     String attachmentName;
     Long attachmentSize;
