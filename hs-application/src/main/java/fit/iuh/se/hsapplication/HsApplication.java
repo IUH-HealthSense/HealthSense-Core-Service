@@ -16,6 +16,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
         "fit.iuh.se.hsbilling.repository",
         "fit.iuh.se.hsnutrition.repository",
         "fit.iuh.se.hsoperations.repository",
+        "fit.iuh.se.hsnotification.repository",
         "fit.iuh.se.hshealthrecord.repository",
         "fit.iuh.se.hschat.repository",
         "fit.iuh.se.hsassistant.repository"
