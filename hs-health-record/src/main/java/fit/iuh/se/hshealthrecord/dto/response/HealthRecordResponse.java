@@ -1,6 +1,7 @@
 package fit.iuh.se.hshealthrecord.dto.response;
 
 import fit.iuh.se.hshealthrecord.entity.enums.PredictionLabel;
+import fit.iuh.se.hshealthrecord.entity.enums.RecordFailureCode;
 import fit.iuh.se.hshealthrecord.entity.enums.RecordStatus;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
@@ -24,6 +25,7 @@ public class HealthRecordResponse {
     String fileName;
     Long fileSize;
     RecordStatus status;
+    RecordFailureCode failureCode;
     PredictionLabel predictionLabel;
     Double confidence;
     Boolean afAlert;

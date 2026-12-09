@@ -1,6 +1,7 @@
 package fit.iuh.se.hshealthrecord.job;
 
 import fit.iuh.se.hshealthrecord.entity.HealthRecord;
+import fit.iuh.se.hshealthrecord.entity.enums.RecordFailureCode;
 import fit.iuh.se.hshealthrecord.entity.enums.RecordStatus;
 import fit.iuh.se.hshealthrecord.repository.HealthRecordRepository;
 import lombok.RequiredArgsConstructor;
@@ -43,6 +44,7 @@ public class StuckHealthRecordRecoveryJob {
         }
         for (HealthRecord record : stuckRecords) {
             record.setStatus(RecordStatus.FAILED);
+            record.setFailureCode(RecordFailureCode.SYSTEM_ERROR);
             record.setErrorMessage("Quá thời gian xử lý phân tích tín hiệu (timeout)");
         }
         repository.saveAll(stuckRecords);
