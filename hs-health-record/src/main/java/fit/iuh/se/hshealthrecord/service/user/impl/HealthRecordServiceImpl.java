@@ -9,6 +9,7 @@ import fit.iuh.se.hshealthrecord.dto.response.HealthStatisticsResponse;
 import fit.iuh.se.hshealthrecord.dto.response.PresignedUrlResponse;
 import fit.iuh.se.hshealthrecord.entity.HealthRecord;
 import fit.iuh.se.hshealthrecord.entity.enums.PredictionLabel;
+import fit.iuh.se.hshealthrecord.entity.enums.RecordFailureCode;
 import fit.iuh.se.hshealthrecord.entity.enums.RecordStatus;
 import fit.iuh.se.hshealthrecord.event.HealthRecordAnalyzedEvent;
 import fit.iuh.se.hshealthrecord.event.HealthRecordAvailableForCareEvent;
@@ -349,7 +350,12 @@ public class HealthRecordServiceImpl implements HealthRecordService {
             return mapper.toResponse(record);
         }
 
+        RecordFailureCode failureCode = request.getFailureCode() != null
+                ? request.getFailureCode()
+                : RecordFailureCode.SYSTEM_ERROR;
+
         record.setStatus(RecordStatus.FAILED);
+        record.setFailureCode(failureCode);
         record.setErrorMessage(request.getErrorReason());
 
         record = repository.save(record);
@@ -358,7 +364,8 @@ public class HealthRecordServiceImpl implements HealthRecordService {
         } catch (Exception e) {
             log.warn("Lỗi cập nhật cache version khi bản ghi thất bại: {}", e.getMessage());
         }
-        log.info("Record {} failed AI analysis with reason: {}", record.getId(), record.getErrorMessage());
+        log.info("Record {} failed AI analysis (failureCode={}) with reason: {}",
+                record.getId(), record.getFailureCode(), record.getErrorMessage());
 
         return mapper.toResponse(record);
     }

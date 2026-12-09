@@ -1,6 +1,7 @@
 package fit.iuh.se.hshealthrecord.job;
 
 import fit.iuh.se.hshealthrecord.entity.HealthRecord;
+import fit.iuh.se.hshealthrecord.entity.enums.RecordFailureCode;
 import fit.iuh.se.hshealthrecord.entity.enums.RecordStatus;
 import fit.iuh.se.hshealthrecord.repository.HealthRecordRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -43,6 +44,7 @@ class StuckHealthRecordRecoveryJobTest {
         job.recoverStuckProcessingRecords();
 
         assertThat(stuck.getStatus()).isEqualTo(RecordStatus.FAILED);
+        assertThat(stuck.getFailureCode()).isEqualTo(RecordFailureCode.SYSTEM_ERROR);
         assertThat(stuck.getErrorMessage()).contains("timeout");
         verify(repository).saveAll(List.of(stuck));
     }

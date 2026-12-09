@@ -1,5 +1,6 @@
 package fit.iuh.se.hshealthrecord.dto.request;
 
+import fit.iuh.se.hshealthrecord.entity.enums.RecordFailureCode;
 import jakarta.validation.constraints.NotNull;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
@@ -15,4 +16,6 @@ public class AiCallbackFailedRequest {
     Long recordId;
 
     String errorReason;
+
+    RecordFailureCode failureCode;
 }

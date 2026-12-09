@@ -1,6 +1,7 @@
 package fit.iuh.se.hshealthrecord.entity;
 
 import fit.iuh.se.hshealthrecord.entity.enums.PredictionLabel;
+import fit.iuh.se.hshealthrecord.entity.enums.RecordFailureCode;
 import fit.iuh.se.hshealthrecord.entity.enums.RecordStatus;
 import fit.iuh.se.hsshared.generator.SnowflakeGenerated;
 import fit.iuh.se.hsuser.entity.BaseEntity;
@@ -59,6 +60,10 @@ public class HealthRecord extends BaseEntity {
 
     @Column(name = "hrv_features_json", columnDefinition = "TEXT")
     String hrvFeaturesJson;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "failure_code", length = 30)
+    RecordFailureCode failureCode;
 
     @Column(name = "error_message", columnDefinition = "TEXT")
     String errorMessage;
